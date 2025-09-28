@@ -1,0 +1,127 @@
+spring:
+  application:
+    name: workpiece-repair-system
+  
+  # 数据库连接配置
+  datasource:
+    # 数据库连接URL，请根据实际情况修改数据库名称
+    url: jdbc:mysql://localhost:3306/workpiecerepair?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    # 数据库用户名，请根据实际情况修改
+    username: root
+    # 数据库密码，请根据实际情况修改
+    password: 451463
+    # 数据库驱动
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    
+    # 连接池配置
+    hikari:
+      # 连接池最大连接数
+      maximum-pool-size: 20
+      # 连接池最小空闲连接数
+      minimum-idle: 5
+
+# MyBatis-Plus 配置
+mybatis-plus:
+  # Mapper XML 文件位置
+  mapper-locations: classpath*:/mapper/**/*.xml
+  # 实体类包路径
+  type-aliases-package: cn.mhauto.workpiecerepairsystem.entity
+  # 配置
+  configuration:
+    # 开启驼峰命名转换
+    map-underscore-to-camel-case: true
+    # 开启缓存
+    cache-enabled: true
+    # 日志实现
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  # 全局配置
+  global-config:
+    db-config:
+      # 主键类型：AUTO 自增，INPUT 手动输入，ID_WORKER 分布式全局唯一ID
+      id-type: AUTO
+      # 逻辑删除字段名
+      logic-delete-field: deleted
+      # 逻辑删除值
+      logic-delete-value: 1
+      # 逻辑未删除值
+      logic-not-delete-value: 0
+# 服务器配置
+server:
+  # 服务端口
+  port: 8080
+  servlet:
+    # 应用上下文路径
+    context-path: /workpiece-repair
+
+# PLC 连接配置
+plc:
+  # PLC IP地址
+  host: 10.103.192.148
+  # PLC 机架号
+  rack: 0
+  # PLC 插槽号
+  slot: 1
+
+# 工件图片配置
+workpiece:
+  # 工件图片目录（机器检测不合格，需要维修的工件）
+  piece-parts-path: C:\Users\WuXuan\Desktop\bad
+  # 维修成功图片目录
+  repair-success-path: C:\Users\WuXuan\Desktop\success
+  # 维修失败图片目录
+  repair-failed-path: C:\Users\WuXuan\Desktop\ingore
+  # 支持的图片格式
+  image-extensions: jpg,jpeg,png,bmp
+
+# Knife4j 接口文档配置
+knife4j:
+  # 启用 Knife4j
+  enable: true
+  # 生产环境屏蔽
+  production: false
+  # 基本信息配置
+  openapi:
+    title: 工件维修系统 API 文档
+    description: 工件维修系统的后端接口文档
+    version: 1.0.0
+
+  # 分组配置
+  group:
+    default:
+      group-name: 默认分组
+      api-rule: package
+      api-rule-resources:
+        - cn.mhauto.workpiecerepairsystem.controller
+  # 增强配置
+  setting:
+    # 启用搜索
+    enable-search: true
+    # 启用主页自定义
+    enable-home-custom: false
+    # 启用动态参数调试
+    enable-debug: true
+    # 启用过滤多余请求参数
+    enable-filter-multipart-api-method-type: POST
+    # 启用请求参数缓存
+    enable-request-cache: true
+    # 语言设置
+    language: zh-CN
+logging:
+  level:
+    # 项目包日志级别
+    cn.mhauto.workpiecerepairsystem: INFO
+    # MyBatis SQL日志
+    cn.mhauto.workpiecerepairsystem.mapper: DEBUG
+    # Spring框架日志
+    org.springframework: INFO
+    org.mybatis: INFO
+  pattern:
+    # 控制台日志格式
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    # 日志文件路径
+    name: logs/workpiece-repair-system.log
+
+app:
+  # 服务器访问地址（用于生成图片链接）
+  server-url: http://192.168.15.11:8080
