@@ -29,7 +29,7 @@ public class WorkpieceRepairRecordEntity {
     private String imageNumber;
 
     /**
-     * 维修状态：1-维修成功，0-忽略/维修失败
+     * 维修状态：1:维修成功，0:忽略/维修失败
      */
     private Integer repairStatus;
 

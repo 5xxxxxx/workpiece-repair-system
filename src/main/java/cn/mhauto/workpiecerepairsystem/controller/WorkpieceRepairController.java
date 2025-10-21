@@ -1,5 +1,6 @@
 package cn.mhauto.workpiecerepairsystem.controller;
 
+import cn.mhauto.workpiecerepairsystem.common.constants.MessageConstants;
 import cn.mhauto.workpiecerepairsystem.common.result.ApiResult;
 import cn.mhauto.workpiecerepairsystem.dto.req.RevokeRepairReq;
 import cn.mhauto.workpiecerepairsystem.dto.req.WorkpieceRepairReq;
@@ -23,7 +24,6 @@ import java.util.List;
 @RequiredArgsConstructor
 @RequestMapping("/workpiece")
 @CrossOrigin(originPatterns = "*", methods = {RequestMethod.GET, RequestMethod.POST}, allowCredentials = "true")
-@Slf4j
 public class WorkpieceRepairController {
 
     private final WorkpieceRepairService workpieceRepairService;
@@ -32,7 +32,7 @@ public class WorkpieceRepairController {
     @GetMapping("/pictures")
     public ApiResult<List<ImageInfoResp>> pictureNumbers() throws Exception {
         List<ImageInfoResp> imageInfoList = workpieceRepairService.getImageInfoList();
-        return ApiResult.ok(imageInfoList, "获取图片列表成功");
+        return ApiResult.ok(imageInfoList, MessageConstants.GET_IMAGE_LIST_SUCCESS);
     }
 
     @Operation(summary = "处理工件图片")
@@ -47,7 +47,6 @@ public class WorkpieceRepairController {
         File file = new File(imagePath);
 
         if (!file.exists()) {
-            log.warn("图片文件不存在: {}", imagePath);
             return ResponseEntity.notFound().build();
         }
 
@@ -76,17 +75,13 @@ public class WorkpieceRepairController {
     @GetMapping("/history")
     public ApiResult<List<HistoryRecordResp>> getHistoryRecords() {
         List<HistoryRecordResp> historyRecords = workpieceRepairService.getHistoryRecords();
-        return ApiResult.ok(historyRecords, "获取历史记录成功");
+        return ApiResult.ok(historyRecords, MessageConstants.GET_HISTORY_RECORDS_SUCCESS);
     }
 
     @Operation(summary = "撤销维修操作")
     @PostMapping("/revoke")
     public ApiResult<String> revokeRepair(@RequestBody RevokeRepairReq req) {
         String result = workpieceRepairService.revokeRepair(req);
-        if ("撤销成功".equals(result)) {
-            return ApiResult.ok(result);
-        } else {
-            return ApiResult.ok(result);
-        }
+        return ApiResult.ok(result);
     }
 }

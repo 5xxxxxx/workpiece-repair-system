@@ -41,17 +41,12 @@ public class ApiResult<T> implements Serializable {
         return build(HttpStatus.HTTP_OK, message, Boolean.TRUE, null);
     }
 
-    public static <T> ApiResult<T> success(String message) {
-        return build(HttpStatus.HTTP_OK, message, Boolean.TRUE, null);
-    }
-
     public static <T> ApiResult<T> ok(T data, String message) {
         return build(HttpStatus.HTTP_OK,
                 message,
                 Boolean.TRUE,
                 data);
     }
-
 
     private static <T> ApiResult<T> build(Integer code, String msg, Boolean success, T data) {
         ApiResult<T> ret = new ApiResult<>();
@@ -60,10 +55,5 @@ public class ApiResult<T> implements Serializable {
         ret.setMsg(msg);
         ret.setData(data);
         return ret;
-    }
-
-
-    public static <T> ApiResult<T> error(Integer code, String message) {
-        return build(code, message, Boolean.TRUE, null);
     }
 }

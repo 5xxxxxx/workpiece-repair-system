@@ -10,16 +10,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class WorkpieceRepairReq {
 
-    /**
-     * 工件图片名称
-     */
     @Schema(description = "工件图片名称")
     private String imageName;
 
-    /**
-     * 维修处理状态 - 0:忽略 1:维修成功
-     */
-    @Schema(description = "维修处理状态 - 0:忽略 1:维修成功")
+    @Schema(description = "维修处理状态 0:忽略 1:维修成功")
     private String repairStatus;
 
 }

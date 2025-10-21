@@ -1,5 +1,6 @@
 package cn.mhauto.workpiecerepairsystem.dto.resp;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -8,19 +9,13 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ImageInfoResp {
-    
-    /**
-     * 图片ID - 在数组中的索引位置
-     */
+
+    @Schema(description = "图片ID")
     private Integer id;
-    
-    /**
-     * 图片名称
-     */
+
+    @Schema(description = "图片名称")
     private String imageName;
-    
-    /**
-     * 图片访问地址
-     */
+
+    @Schema(description = "图片访问地址")
     private String imageUrl;
 }

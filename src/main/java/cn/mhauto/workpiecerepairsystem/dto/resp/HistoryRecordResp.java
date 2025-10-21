@@ -17,7 +17,7 @@ public class HistoryRecordResp {
     @Schema(description = "工件图片名称")
     private String imageName;
     
-    @Schema(description = "处理状态：0-忽略/维修失败，1-维修成功")
+    @Schema(description = "处理状态：0:忽略/维修失败 1:维修成功")
     private Integer repairStatus;
     
     @Schema(description = "记录时间")

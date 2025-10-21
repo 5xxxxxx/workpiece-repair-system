@@ -1,22 +1,24 @@
 package cn.mhauto.workpiecerepairsystem.service;
 
+import cn.mhauto.workpiecerepairsystem.common.constants.MessageConstants;
 import cn.mhauto.workpiecerepairsystem.common.result.ApiResult;
 import cn.mhauto.workpiecerepairsystem.dto.req.RevokeRepairReq;
 import cn.mhauto.workpiecerepairsystem.dto.req.WorkpieceRepairReq;
 import cn.mhauto.workpiecerepairsystem.dto.resp.HistoryRecordResp;
 import cn.mhauto.workpiecerepairsystem.dto.resp.ImageInfoResp;
-import cn.mhauto.workpiecerepairsystem.entity.IgnoreRecordEntity;
-import cn.mhauto.workpiecerepairsystem.entity.RepairSuccessRecordEntity;
 import cn.mhauto.workpiecerepairsystem.entity.WorkpieceRepairRecordEntity;
-import cn.mhauto.workpiecerepairsystem.mapper.IgnoreRecordMapper;
-import cn.mhauto.workpiecerepairsystem.mapper.RepairSuccessRecordMapper;
 import cn.mhauto.workpiecerepairsystem.mapper.WorkpieceRepairRecordMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.ibatis.javassist.expr.NewArray;
+import org.comtel2000.mokka7.S7Client;
+import org.comtel2000.mokka7.S7Config;
+import org.comtel2000.mokka7.type.AreaType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.print.attribute.standard.MediaSize;
 import java.io.File;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -30,14 +32,8 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(rollbackFor = Exception.class)
 @Slf4j
 public class WorkpieceRepairService {
-
-
-    private final RepairSuccessRecordMapper repairSuccessRecordMapper;
-
-    private final IgnoreRecordMapper ignoreRecordMapper;
 
     private final WorkpieceRepairRecordMapper workpieceRepairRecordMapper;
 
@@ -48,7 +44,7 @@ public class WorkpieceRepairService {
     private String plcHost;
 
     /**
-     * PLC机架号配置
+     * PLC节点号配置
      */
     @Value("${plc.rack:0}")
     private int plcRack;
@@ -83,18 +79,14 @@ public class WorkpieceRepairService {
     @Value("${workpiece.image-extensions}")
     private String imageExtensions;
 
-    @Value("${app.server-url:http://localhost:8080}")
-    private String serverUrl;
-
 
     /**
      * 从PLC获取车身编号
      * @return 车身编号，如果获取失败返回null
      */
-    public String getCarNumberFromPlc() {
-      /*  S7Config config = null;
+    public String getCarNumberFromPlc() throws Exception{
+        S7Config config = null;
         S7Client s7Client = null;
-
 
             // PLC数据配置
             config = new S7Config();
@@ -105,49 +97,29 @@ public class WorkpieceRepairService {
             s7Client = new S7Client();
             s7Client.setConfig(config);
 
-        try {
             // 尝试连接PLC
             if (s7Client.connect()) {
-                // 读取工地用标志位，判断PLC是否有数据准备好
-                boolean dataReady = s7Client.readBit(AreaType.DB, 3, 0, 1);
+                boolean dataReady = s7Client.readBit(AreaType.DB, 1, 0, 0);
 
                 if (dataReady) {
-                    // 从PLC读取车身号数据（DB3.24开始的18个字节）
-                    byte[] carNoBytes = s7Client.readBytes(AreaType.DB, 3, 24, 18);
+
+                    byte[] carNoBytes = s7Client.readBytes(AreaType.DB, 1, 4, 10);
                     String carNo = new String(carNoBytes).trim();
 
-                    // 验证车身号是否有效（非空且长度合理）
-                    if (carNo != null && !carNo.isEmpty() && carNo.length() <= 20) {
-                        System.out.println("从PLC成功获取车身号: " + carNo);
+                    if (!carNo.isEmpty() && carNo.length() <= 20) {
+                        log.info("从PLC成功获取车身号:{}",carNo);
                         return carNo;
                     } else {
-                        System.out.println("PLC返回的车身号无效: " + carNo);
                         return null;
                     }
                 } else {
-                    System.out.println("PLC数据未准备好，标志位为false");
                     return null;
                 }
             } else {
-                System.out.println("无法连接到PLC，请检查网络和PLC状态");
+                log.error("无法连接到PLC，请检查网络和PLC状态");
                 return null;
             }
-
-        } catch (Exception e) {
-            System.err.println("从PLC获取车身号时发生异常: " + e.getMessage());
-            return null;
-        } finally {
-            // 确保断开PLC连接
-            if (s7Client != null) {
-                try {
-                    s7Client.disconnect();
-                } catch (Exception e) {
-                    System.err.println("断开PLC连接时发生异常: " + e.getMessage());
-                }
-            }
-        }
-        return null;*/
-        return "工件";
+        //return "工件";
     }
 
 
@@ -177,7 +149,7 @@ public class WorkpieceRepairService {
 
                 // 创建图片信息对象
                 ImageInfoResp imageInfo = new ImageInfoResp();
-                imageInfo.setId(i); // 数组索引作为ID
+                imageInfo.setId(i);
                 imageInfo.setImageName(fileName);
                 imageInfo.setImageUrl(imageUrl);
                 imageInfoList.add(imageInfo);
@@ -205,7 +177,6 @@ public class WorkpieceRepairService {
     }
 
 
-
     /**
      * 根据工件编号从待处理工件文件夹中查找需要维修工件的图片
      * @param imageNumber 车身编号
@@ -221,10 +192,10 @@ public class WorkpieceRepairService {
         }
         try {
             String[] extensions = imageExtensions.split(",");
-            // 从工件目录中查找图片
+            // 从目录中查找图片
             imagePaths = findImagesInDirectory(imageNumber, workPiecePartsPath, extensions);
         } catch (Exception e) {
-            throw new Exception("查找图片失败");
+            log.error("查找图片失败");
         }
         return imagePaths;
     }
@@ -255,7 +226,6 @@ public class WorkpieceRepairService {
                 for (File file : files) {
                     if (file.isFile()) {
                         String fileName = file.getName().toLowerCase();
-                        //String fileName = file.getName();
                         // 匹配文件名
                         if (fileName.contains(imageNumber.toLowerCase())) {
                             // 检查文件扩展名是否支持
@@ -281,15 +251,8 @@ public class WorkpieceRepairService {
      * @param req
      */
     public ApiResult<String> pieceRepair(WorkpieceRepairReq req) {
-        if (req.getRepairStatus().equals("0")) {
-            //processRepairFailedOrIgnore(req.getImageName());
-            processWorkpieceRepair(req.getImageName(), req.getRepairStatus());
-            return ApiResult.ok("工件已忽略");
-        }else {
-            //processRepairSuccess(req.getImageName());
-            processWorkpieceRepair(req.getImageName(), req.getRepairStatus());
-            return ApiResult.ok("工件维修成功");
-        }
+            String message = processWorkpieceRepair(req.getImageName(), req.getRepairStatus());
+            return ApiResult.ok(message);
     }
 
     /**
@@ -297,102 +260,43 @@ public class WorkpieceRepairService {
      * @param imageNumber 图片编号
      * @param repairStatus 维修状态：1-维修成功，0-忽略/维修失败
      */
-   /* @Transactional(rollbackFor = Exception.class)
-    public void processWorkpieceRepair(String imageNumber, String repairStatus) {
-        try {
-            // 1. 查找坏工件目录中的图片
-            List<String> badPartsImages = findBadPartsImagesByCarNumber(imageNumber);
-
-            if (badPartsImages.isEmpty()) {
-                log.warn("未找到图片{}对应的文件", imageNumber);
-                return;
-            }
-
-            // 2. 根据维修状态决定目标目录
-            String targetDirectory;
-            Integer statusValue;
-            String statusDescription;
-
-            if ("1".equals(repairStatus)) {
-                targetDirectory = repairSuccessPath;
-                statusValue = 1;
-                statusDescription = "维修成功";
-            } else {
-                targetDirectory = repairFailedPath;
-                statusValue = 0;
-                statusDescription = "忽略/维修失败";
-            }
-
-            // 3. 移动图片到对应目录
-            List<String> movedImages = new ArrayList<>();
-            for (String imagePath : badPartsImages) {
-                String newPath = moveImageToDirectory(imagePath, targetDirectory);
-                if (newPath != null) {
-                    movedImages.add(newPath);
-                }
-            }
-
-            if (movedImages.isEmpty()) {
-                log.error("移动图片{}失败", imageNumber);
-                throw new RuntimeException("图片移动失败");
-            }
-
-            // 4. 记录到统一的维修记录表
-            WorkpieceRepairRecordEntity record = new WorkpieceRepairRecordEntity();
-            record.setRecordTime(LocalDateTime.now());
-            record.setImageNumber(imageNumber);
-            record.setRepairStatus(statusValue);
-
-            workpieceRepairRecordMapper.insert(record);
-
-            log.info("工件{}处理完成，状态：{}", imageNumber, statusDescription);
-
-        } catch (Exception e) {
-            log.error("处理工件{}异常", imageNumber, e);
-            //throw e; // 重新抛出异常，触发事务回滚
-        }
-    }*/
-
-    /**
-     * 统一的工件维修处理逻辑
-     * @param imageNumber 图片编号
-     * @param repairStatus 维修状态：1-维修成功，0-忽略/维修失败
-     */
     @Transactional(rollbackFor = Exception.class)
-    public void processWorkpieceRepair(String imageNumber, String repairStatus) {
+    public String processWorkpieceRepair(String imageNumber, String repairStatus) {
         try {
             // 1. 查找坏工件目录中的图片
             List<String> badPartsImages = findBadPartsImagesByCarNumber(imageNumber);
 
             if (badPartsImages.isEmpty()) {
                 log.warn("未找到图片{}对应的文件", imageNumber);
-                return;
+                return MessageConstants.IMAGE_NOT_FOUND;
             }
 
             // 2. 根据维修状态决定目标目录
             String targetDirectory;
-            Integer statusValue;
-            String statusDescription;
+            int statusValue;
+            String message;
 
             if ("1".equals(repairStatus)) {
                 targetDirectory = repairSuccessPath;
                 statusValue = 1;
-                statusDescription = "维修成功";
+                message = MessageConstants.WORKPIECE_REPAIR_SUCCESS;
             } else {
                 targetDirectory = repairFailedPath;
                 statusValue = 0;
-                statusDescription = "忽略/维修失败";
+                message = MessageConstants.WORKPIECE_IGNORED;
             }
 
             // 3. 移动图片到对应目录
             List<String> movedImages = new ArrayList<>();
-            String finalImagePath = null; // 记录最终移动后的路径
+            // 记录最终移动后的路径
+            String finalImagePath = null;
 
             for (String imagePath : badPartsImages) {
                 String newPath = moveImageToDirectory(imagePath, targetDirectory);
                 if (newPath != null) {
                     movedImages.add(newPath);
-                    finalImagePath = newPath; // 记录最后一个成功移动的路径
+                    // 记录最后一个成功移动的路径
+                    finalImagePath = newPath;
                 }
             }
 
@@ -407,7 +311,8 @@ public class WorkpieceRepairService {
                 log.warn("图片{}已存在维修记录，更新状态", imageNumber);
                 existingRecord.setRepairStatus(statusValue);
                 existingRecord.setRecordTime(LocalDateTime.now());
-                existingRecord.setImagePath(finalImagePath); // 更新图片路径
+                // 更新图片路径
+                existingRecord.setImagePath(finalImagePath);
                 workpieceRepairRecordMapper.updateById(existingRecord);
             } else {
                 // 5. 记录到统一的维修记录表
@@ -420,10 +325,11 @@ public class WorkpieceRepairService {
                 workpieceRepairRecordMapper.insert(record);
             }
 
-            log.info("工件{}处理完成，状态：{}，图片路径：{}", imageNumber, statusDescription, finalImagePath);
+            return message;
 
         } catch (Exception e) {
             log.error("处理工件{}异常", imageNumber, e);
+            return MessageConstants.ERROR;
         }
     }
 
@@ -487,7 +393,6 @@ public class WorkpieceRepairService {
         List<WorkpieceRepairRecordEntity> records = workpieceRepairRecordMapper.selectByTimeRange(
                 twentyFourHoursAgo, LocalDateTime.now());
 
-        // 转换为响应DTO
         List<HistoryRecordResp> historyRecords = new ArrayList<>();
         for (WorkpieceRepairRecordEntity record : records) {
             HistoryRecordResp resp = new HistoryRecordResp();
@@ -499,10 +404,10 @@ public class WorkpieceRepairService {
             // 构建图片URL
             if (record.getImagePath() != null) {
                 try {
-                    String encodedPath = URLEncoder.encode(record.getImagePath(), StandardCharsets.UTF_8.toString());
+                    String encodedPath = URLEncoder.encode(record.getImagePath(), StandardCharsets.UTF_8);
                     resp.setImageUrl("/workpiece-repair/workpiece/image?imagePath=" + encodedPath);
                 } catch (Exception e) {
-                    log.error("编码图片路径失败: {}", record.getImagePath(), e);
+                    log.error("c: {}", record.getImagePath(), e);
                     resp.setImageUrl("");
                 }
             } else {
@@ -524,30 +429,28 @@ public class WorkpieceRepairService {
             // 1. 根据图片名查找记录
             WorkpieceRepairRecordEntity record = workpieceRepairRecordMapper.selectByImageNumber(imageName);
             if (record == null) {
-                return "未找到对应的维修记录";
+                return MessageConstants.REPAIR_RECORD_NOT_FOUND;
             }
 
             // 2. 验证状态是否匹配
             if (!currentStatus.equals(record.getRepairStatus())) {
-                return "当前状态与记录不匹配，无法撤销";
+                return MessageConstants.STATUS_MISMATCH_CANNOT_REVOKE;
             }
 
             // 3. 根据当前状态确定源目录和目标目录
-            String sourceDirectory; // 当前图片所在目录
-            String targetDirectory = workPiecePartsPath; // 目标目录（原始坏件目录）
+            String sourceDirectory;
+            String targetDirectory = workPiecePartsPath;
 
             if (currentStatus == 1) {
-                // 维修成功 -> 移动到原始目录
                 sourceDirectory = repairSuccessPath;
             } else {
-                // 忽略/维修失败 -> 移动到原始目录
                 sourceDirectory = repairFailedPath;
             }
 
             // 4. 查找源目录中的图片文件
             List<String> sourceImages = findImagesInDirectory(sourceDirectory, imageName);
             if (sourceImages.isEmpty()) {
-                return "在源目录中未找到对应的图片文件";
+                return MessageConstants.IMAGE_NOT_FOUND_IN_SOURCE;
             }
 
             // 5. 移动图片回原始目录
@@ -561,21 +464,21 @@ public class WorkpieceRepairService {
             }
 
             if (movedImages.isEmpty()) {
-                return "图片移动失败";
+                return MessageConstants.IMAGE_MOVE_FAILED;
             }
 
             // 6. 删除数据库记录
             int deleteResult = workpieceRepairRecordMapper.deleteById(record.getId());
             if (deleteResult <= 0) {
-                return "删除记录失败";
+                return MessageConstants.DELETE_RECORD_FAILED;
             }
 
             log.info("工件{}撤销成功，已移动回原始目录并删除记录", imageName);
-            return "撤销成功";
+            return MessageConstants.REVOKE_SUCCESS;
 
         } catch (Exception e) {
             log.error("撤销工件{}异常", req.getImageName(), e);
-            throw new RuntimeException("撤销失败：" + e.getMessage());
+            throw new RuntimeException("撤销失败");
         }
     }
 
@@ -617,5 +520,4 @@ public class WorkpieceRepairService {
 
         return imagePaths;
     }
-
 }

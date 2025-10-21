@@ -33,7 +33,7 @@ mybatis-plus:
     # 开启缓存
     cache-enabled: true
     # 日志实现
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
   # 全局配置
   global-config:
     db-config:
@@ -56,10 +56,8 @@ server:
 # PLC 连接配置
 plc:
   # PLC IP地址
-  host: 10.103.192.148
-  # PLC 机架号
+  host: 172.16.4.111
   rack: 0
-  # PLC 插槽号
   slot: 1
 
 # 工件图片配置
